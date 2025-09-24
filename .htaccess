@@ -1,0 +1,134 @@
+# --------------------------------------------------
+# COMPRESIÓN (NO videos)
+# --------------------------------------------------
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css
+  AddOutputFilterByType DEFLATE application/javascript application/x-javascript
+  AddOutputFilterByType DEFLATE text/javascript application/json
+  AddOutputFilterByType DEFLATE font/ttf font/otf font/eot font/woff font/woff2
+  # NO comprimir video/mp4 ni video/webm (evita problemas con Range/HTTP2)
+</IfModule>
+
+# --- Desactivar BROTLI en videos (evita ERR_HTTP2_PROTOCOL_ERROR) ---
+<IfModule mod_brotli.c>
+  SetEnvIfNoCase Request_URI "\.(mp4|webm|ogg)$" no-brotli=1
+</IfModule>
+
+# --------------------------------------------------
+# CACHE de navegador
+# --------------------------------------------------
+<IfModule mod_expires.c>
+  ExpiresActive On
+
+  # Imágenes
+  ExpiresByType image/jpg  "access plus 1 month"
+  ExpiresByType image/jpeg "access plus 1 month"
+  ExpiresByType image/gif  "access plus 1 month"
+  ExpiresByType image/png  "access plus 1 month"
+  ExpiresByType image/webp "access plus 1 month"
+  ExpiresByType image/svg+xml "access plus 1 month"
+
+  # Videos
+  ExpiresByType video/mp4  "access plus 1 month"
+  ExpiresByType video/webm "access plus 1 month"
+  ExpiresByType video/ogg  "access plus 1 month"
+
+  # CSS y JS
+  ExpiresByType text/css "access plus 1 month"
+  ExpiresByType application/javascript "access plus 1 month"
+  ExpiresByType text/javascript "access plus 1 month"
+
+  # Fuentes
+  ExpiresByType font/woff  "access plus 1 year"
+  ExpiresByType font/woff2 "access plus 1 year"
+  ExpiresByType application/font-woff  "access plus 1 year"
+  ExpiresByType application/font-woff2 "access plus 1 year"
+
+  # HTML (siempre fresco)
+  ExpiresByType text/html "access plus 0 seconds"
+</IfModule>
+
+# --------------------------------------------------
+# HEADERS de cache + range
+# --------------------------------------------------
+<IfModule mod_headers.c>
+  # HTML sin cache (siempre revalida)
+  <FilesMatch "\.(html?)$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+    Header set Pragma "no-cache"
+    Header set Expires "0"
+  </FilesMatch>
+
+  # Videos (rangos y cache)
+  <FilesMatch "\.(mp4|webm|ogg)$">
+    Header set Cache-Control "public, max-age=2592000"
+    Header set Accept-Ranges "bytes"
+    Header unset Content-Encoding
+    Header set Content-Type "video/mp4" env=mp4_only
+  </FilesMatch>
+
+  # Imágenes
+  <FilesMatch "\.(jpg|jpeg|png|gif|webp|svg)$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+
+  # CSS y JS
+  <FilesMatch "\.(css|js)$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+
+  # Fuentes
+  <FilesMatch "\.(woff|woff2|ttf|otf|eot)$">
+    Header set Cache-Control "public, max-age=31536000"
+  </FilesMatch>
+</IfModule>
+
+# --------------------------------------------------
+# REWRITE
+# --------------------------------------------------
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Evitar que /static/ pase por rewrite
+  RewriteRule ^static/ - [L]
+
+  # Limpieza de caché por query param: /algo.ext?nocache=1
+  # (omite cache intermedio y fuerza a servir directo)
+  RewriteCond %{QUERY_STRING} (^|&)nocache=1($|&) [NC]
+  RewriteRule ^ - [E=NO_CACHE:1]
+
+  <IfModule mod_headers.c>
+    Header always set Cache-Control "no-cache, no-store, must-revalidate" env=NO_CACHE
+    Header always set Pragma "no-cache" env=NO_CACHE
+    Header always set Expires "0" env=NO_CACHE
+  </IfModule>
+
+  # HTTPS (opcional)
+  # RewriteCond %{HTTPS} off
+  # RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+  # Quitar www (opcional)
+  # RewriteCond %{HTTP_HOST} ^www\.(.*)$ [NC]
+  # RewriteRule ^(.*)$ https://%1/$1 [R=301,L]
+</IfModule>
+
+# --------------------------------------------------
+# SEGURIDAD
+# --------------------------------------------------
+<IfModule mod_headers.c>
+  Header always append X-Frame-Options SAMEORIGIN
+  Header set X-Content-Type-Options nosniff
+  Header set X-XSS-Protection "1; mode=block"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+  # CSP básica (coméntala si bloquea algo que necesites)
+  # Header set Content-Security-Policy "default-src 'self' https: data: blob:; img-src 'self' https: data:; media-src 'self' https: data: blob:; style-src 'self' 'unsafe-inline' https:; script-src 'self' 'unsafe-inline' https:; font-src 'self' https: data:"
+</IfModule>
+
+# --------------------------------------------------
+# Vary para móviles
+# --------------------------------------------------
+<IfModule mod_headers.c>
+  <FilesMatch "\.(css|js|png|jpg|jpeg|gif|webp)$">
+    Header set Vary "Accept-Encoding"
+  </FilesMatch>
+</IfModule>

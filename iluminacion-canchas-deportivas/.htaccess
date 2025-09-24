@@ -1,0 +1,17 @@
+﻿# Forzar HTTPS y www (si usas www); si no usas www, cambia la condición
+RewriteEngine On
+
+# HTTPS
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# Eliminar /templates/ de las URLs públicas (redirección 301)
+RewriteRule ^templates/canchas/canchas\.html$ /iluminacion-canchas-deportivas/ [R=301,L]
+
+# Quitar slash final opcional normalizando
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.+)/$ /$1 [R=301,L]
+
+# Servir carpeta como página
+DirectoryIndex index.html index.php

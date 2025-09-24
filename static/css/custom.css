@@ -1,0 +1,47 @@
+/* Ajustes para mantener el mismo diseño y altura en todas las tarjetas de Luminarias */
+
+/* Contenedor de media con misma altura en todas las cards */
+.luminaria .luminaria-video {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  /* Mantener altura consistente como las 3 primeras */
+  height: 260px;
+}
+
+/* Asegura que video e imágenes se ajusten al contenedor */
+.luminaria .luminaria-video video,
+.luminaria .luminaria-video img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Overlay y título coherente con las demás */
+.luminaria .luminaria-title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  margin: 0;
+  padding: 14px 22px;
+  color: #fff;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(0,0,0,.4);
+  background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.55) 100%);
+}
+
+/* Card de ancho completo (ocupa 3 columnas) conserva la misma altura */
+.luminaria .luminaria-item.col-lg-12 .luminaria-video {
+  height: 260px; /* igual que las otras */
+}
+
+/* Responsivo: reduce la altura en pantallas pequeñas para mantener proporción */
+@media (max-width: 576px) {
+  .luminaria .luminaria-video,
+  .luminaria .luminaria-item.col-lg-12 .luminaria-video {
+    height: 200px;
+  }
+}
+
